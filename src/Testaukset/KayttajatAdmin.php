@@ -1,0 +1,228 @@
+<?php
+session_start();
+require_once "Yhteys.php";
+
+// Tarkistaa että käyttäjä on kirjautunut ja on Admin (User_tiering = 3)
+$onAdmin = false;
+if (isset($_SESSION['user_id'])) {
+    $tarkistus = $pdo->prepare("SELECT User_tiering FROM User WHERE User_ID = ?");
+    $tarkistus->execute([$_SESSION['user_id']]);
+    $rooli = $tarkistus->fetch(PDO::FETCH_ASSOC);
+    if ($rooli && (int)$rooli['User_tiering'] === 3) {
+        $onAdmin = true;
+    }
+}
+
+if (!$onAdmin) {
+    header("Location: Etusivu.php");
+    exit();
+}
+
+// Käsitelee POST-pyynnöt (Inactive-tila ja tietojen muokkaus)
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    
+    // Tilin asettaminen Inactive-tilaan (Tier_ID = 4)
+    if (isset($_POST["aseta_inactive_id"])) {
+        $kohde_id = filter_input(INPUT_POST, "aseta_inactive_id", FILTER_VALIDATE_INT);
+        // Estää oman admin-tilin deaktivointi vahingossa
+        if ($kohde_id && $kohde_id !== (int)$_SESSION['user_id']) {
+            $stmt = $pdo->prepare("UPDATE User SET User_tiering = 4 WHERE User_ID = ?");
+            $stmt->execute([$kohde_id]);
+        }
+    }
+
+    // Käyttäjätietojen muokkaaminen
+    if (isset($_POST["tallenna_kayttaja"])) {
+        $kohde_id = filter_input(INPUT_POST, "muokkaa_id", FILTER_VALIDATE_INT);
+        $etunimi = trim($_POST["etunimi"] ?? "");
+        $sukunimi = trim($_POST["sukunimi"] ?? "");
+        $email = trim($_POST["email"] ?? "");
+        $tier_id = filter_input(INPUT_POST, "tier_id", FILTER_VALIDATE_INT);
+
+        if ($kohde_id && $etunimi !== "" && $sukunimi !== "" && $email !== "" && $tier_id) {
+            $stmt = $pdo->prepare("UPDATE User SET User_etunimi = ?, User_sukunimi = ?, User_email = ?, User_tiering = ? WHERE User_ID = ?");
+            $stmt->execute([$etunimi, $sukunimi, $email, $tier_id, $kohde_id]);
+        }
+    }
+
+    // Säilyttää mahdollisen hakuehdon uudelleenohjauksessa
+    $hakuParam = isset($_POST["aktiivinen_haku"]) && $_POST["aktiivinen_haku"] !== "" 
+        ? "?haku_id=" . urlencode($_POST["aktiivinen_haku"]) 
+        : "";
+    header("Location: KayttajatAdmin.php" . $hakuParam);
+    exit;
+}
+
+// Tarkistaa muokkaustila (?muokkaa=ID) ja ID-haku (?haku_id=ID)
+$muokattava_id = filter_input(INPUT_GET, "muokkaa", FILTER_VALIDATE_INT);
+$haku_id = filter_input(INPUT_GET, "haku_id", FILTER_VALIDATE_INT);
+
+// Haetaan kaikki roolit (User, Worker, Admin, Inactive) pudotusvalikkoa varten
+$tierStmt = $pdo->query("SELECT Tier_ID, Tier_nimi FROM User_Tier ORDER BY Tier_ID ASC");
+$roolit = $tierStmt->fetchAll(PDO::FETCH_ASSOC);
+
+// Hakee käyttäjät (Joko haetulla ID:llä tai kaikki)
+if ($haku_id) {
+    $sql = "SELECT u.User_ID, u.User_etunimi, u.User_sukunimi, u.User_email, u.User_luotu, u.User_tiering, t.Tier_nimi
+            FROM User u
+            JOIN User_Tier t ON u.User_tiering = t.Tier_ID
+            WHERE u.User_ID = ?";
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute([$haku_id]);
+} else {
+    $sql = "SELECT u.User_ID, u.User_etunimi, u.User_sukunimi, u.User_email, u.User_luotu, u.User_tiering, t.Tier_nimi
+            FROM User u
+            JOIN User_Tier t ON u.User_tiering = t.Tier_ID
+            ORDER BY u.User_ID ASC";
+    $stmt = $pdo->query($sql);
+}
+$kayttajat = $stmt->fetchAll(PDO::FETCH_ASSOC);
+?>
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin - Käyttäjät</title>
+    <link rel="stylesheet" href="Sivut.css">
+    <style>
+        .haku-palkki {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+            margin-bottom: 25px;
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            border: 1px solid #ddd;
+        }
+        .haku-palkki input[type="number"] {
+            padding: 9px 12px;
+            border: 1px solid #999;
+            border-radius: 8px;
+            width: 180px;
+            margin-top: 0;
+        }
+        .haku-palkki button, .haku-palkki a.btn {
+            margin-top: 0;
+        }
+    </style>
+</head>
+<body>
+
+    <?php include 'Header.php'; ?>
+
+    <main class="sivu-sisalto">
+        <h1>Admin – Käyttäjien hallinta</h1>
+        <p>
+            <a href="Etusivu.php">← Etusivulle</a> | 
+            <a href="TilauksetAdmin.php">Siirry tilausten hallintaan →</a>
+        </p>
+
+        <!-- ID-hakulomake -->
+        <form action="KayttajatAdmin.php" method="GET" class="haku-palkki">
+            <label for="haku_id"><strong>Hae User_ID:llä:</strong></label>
+            <input type="number" id="haku_id" name="haku_id" min="1" placeholder="Esim. 3" value="<?= $haku_id ?: '' ?>">
+            <button type="submit" class="btn lisaa-btn">Hae</button>
+            <?php if ($haku_id): ?>
+                <a href="KayttajatAdmin.php" class="btn btn-poista">Näytä kaikki</a>
+            <?php endif; ?>
+        </form>
+
+        <?php if (empty($kayttajat)): ?>
+            <p class="teksti-keskella">
+                <?= $haku_id ? "Käyttäjää ID:llä #" . $haku_id . " ei löytynyt." : "Ei käyttäjiä järjestelmässä." ?>
+            </p>
+        <?php else: ?>
+            <div class="palvelut-grid">
+                <?php foreach ($kayttajat as $user): ?>
+                    <?php 
+                        $id = (int)$user["User_ID"];
+                        $tier = (int)$user["User_tiering"];
+                        $onInactive = ($tier === 4);
+                        $onAdminRooli = ($tier === 3);
+                        $onWorker = ($tier === 2);
+                        $luotu = date("d.m.Y H:i", strtotime($user["User_luotu"]));
+                        $kokoNimi = $user["User_etunimi"] . " " . $user["User_sukunimi"];
+                    ?>
+                    <div class="palvelu-kortti <?= $onInactive ? 'kortti-passiivinen' : '' ?>">
+                        <?php if ($muokattava_id === $id): ?>
+                            <div>
+                                <h2>Muokkaa käyttäjää #<?= $id ?></h2>
+                                <form action="KayttajatAdmin.php" method="POST">
+                                    <input type="hidden" name="muokkaa_id" value="<?= $id ?>">
+                                    <input type="hidden" name="aktiivinen_haku" value="<?= $haku_id ?: '' ?>">
+
+                                    <div class="kentta-ryhma">
+                                        <label>Etunimi:</label>
+                                        <input type="text" name="etunimi" value="<?= htmlspecialchars($user["User_etunimi"]) ?>" required>
+                                    </div>
+
+                                    <div class="kentta-ryhma">
+                                        <label>Sukunimi:</label>
+                                        <input type="text" name="sukunimi" value="<?= htmlspecialchars($user["User_sukunimi"]) ?>" required>
+                                    </div>
+
+                                    <div class="kentta-ryhma">
+                                        <label>Sähköposti:</label>
+                                        <input type="email" name="email" value="<?= htmlspecialchars($user["User_email"]) ?>" required>
+                                    </div>
+
+                                    <div class="kentta-ryhma">
+                                        <label>Käyttäjätaso (Tier):</label>
+                                        <select name="tier_id">
+                                            <?php foreach ($roolit as $rooli): ?>
+                                                <option value="<?= (int)$rooli["Tier_ID"] ?>" <?= ((int)$rooli["Tier_ID"] === $tier) ? "selected" : "" ?>>
+                                                    <?= (int)$rooli["Tier_ID"] ?> – <?= htmlspecialchars($rooli["Tier_nimi"]) ?>
+                                                </option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                    </div>
+
+                                    <div class="toiminnot">
+                                        <button type="submit" name="tallenna_kayttaja" class="btn lisaa-btn">Tallenna muutokset</button>
+                                        <a href="KayttajatAdmin.php<?= $haku_id ? '?haku_id=' . $haku_id : '' ?>" class="btn btn-poista">Peruuta</a>
+                                    </div>
+                                </form>
+                            </div>
+                        <?php else: ?>
+                            <div>
+                                <h2><?= htmlspecialchars($kokoNimi) ?> (ID #<?= $id ?>)</h2>
+                                <p><small>Tili luotu: <?= $luotu ?></small></p>
+                                <p><strong>Etunimi:</strong> <?= htmlspecialchars($user["User_etunimi"]) ?></p>
+                                <p><strong>Sukunimi:</strong> <?= htmlspecialchars($user["User_sukunimi"]) ?></p>
+                                <p><strong>Sähköposti:</strong> <?= htmlspecialchars($user["User_email"]) ?></p>
+                                <p><strong>Taso:</strong> <?= htmlspecialchars($user["Tier_nimi"]) ?> (<?= $tier ?>)</p>
+
+                                <?php if ($onInactive): ?>
+                                    <span class="tila-badge hylatty">⊘ Inactive</span>
+                                <?php elseif ($onAdminRooli): ?>
+                                    <span class="tila-badge hyvaksytty">★ Admin</span>
+                                <?php elseif ($onWorker): ?>
+                                    <span class="tila-badge vastaanotettu">⚙ Worker</span>
+                                <?php else: ?>
+                                    <span class="tila-badge hyvaksytty">● User</span>
+                                <?php endif; ?>
+                            </div>
+
+                            <div class="toiminnot">
+                                <?php if (!$onInactive && $id !== (int)$_SESSION['user_id']): ?>
+                                    <form action="KayttajatAdmin.php" method="POST" onsubmit="return confirm('Haluatko varmasti asettaa käyttäjän #<?= $id ?> (<?= htmlspecialchars($kokoNimi) ?>) Inactive-tilaan?');">
+                                        <input type="hidden" name="aseta_inactive_id" value="<?= $id ?>">
+                                        <input type="hidden" name="aktiivinen_haku" value="<?= $haku_id ?: '' ?>">
+                                        <button type="submit" class="btn btn-peruuta">Poista tili</button>
+                                    </form>
+                                <?php endif; ?>
+
+                                <a href="KayttajatAdmin.php?muokkaa=<?= $id ?><?= $haku_id ? '&haku_id=' . $haku_id : '' ?>" class="btn btn-muokkaa">Muokkaa</a>
+                            </div>
+                        <?php endif; ?>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
+    </main>
+
+</body>
+</html>

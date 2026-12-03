@@ -276,9 +276,32 @@ input[type="password"] {
 .teksti-keskella {
   text-align: center;
 }
-.mb-3 {
-  margin-left: 2.5rem;
-  margin-bottom: 1rem;
-  max-width: 100%;
-  width: 50%;
+
+.lomake-laatikko {
+    position: relative;
+    padding-left: 24px;
+    padding-bottom: 24px;
 }
+
+.lomake-laatikko::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 10px;
+    background-color: #888888;
+    border-radius: 5px;
+}
+
+.lomake-laatikko::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 10px;
+    background-color: #888888;
+    border-radius: 5px;
+}
+

@@ -621,19 +621,20 @@ ctx.fillStyle = topColor;
 ctx.fillText(topText, imgCx, 55);
 ctx.restore();
 }
-function spawnTrimmers(maxAtOnce) {
-const count = Math.min(COLS - 1, Math.floor(Math.random() * maxAtOnce) + 1);
-let availableCols = new Array();
-for (let c = 0; c < COLS; c++) {
-availableCols.push(c);
-}
-availableCols.sort(function() { return Math.random() - 0.5; });
-for (let i = 0; i < count; i++) {
-trimmers.push({
-col: availableCols.at(i),
-y: -CELL_H
-});
-}
+function spawnTrimmers(minAtOnce, maxAtOnce) {
+    const rawCount = Math.floor(Math.random() * (maxAtOnce - minAtOnce + 1)) + minAtOnce;
+    const count = Math.min(COLS - 1, rawCount);
+    let availableCols = new Array();
+    for (let c = 0; c < COLS; c++) {
+        availableCols.push(c);
+    }
+    availableCols.sort(function() { return Math.random() - 0.5; });
+    for (let i = 0; i < count; i++) {
+        trimmers.push({
+            col: availableCols.at(i),
+            y: -CELL_H
+        });
+    }
 }
 function update(now) {
 if (lastFrameTime === 0) lastFrameTime = now;
@@ -659,62 +660,69 @@ timeMultiplier = 2.0;
 }
 elapsedTime += dt * timeMultiplier;
 hud.textContent = 'Aika: ' + elapsedTime.toFixed(1) + ' s' + (doubleTimeTimer > 0 ? ' (2x!)' : '');
-if (coinCooldown > 0) {
-coinCooldown -= dt;
-} else if (elapsedTime >= 30.0 && !coin) {
-coinCheckTimer += dt;
-if (coinCheckTimer >= 1.0) {
-coinCheckTimer -= 1.0;
-if (Math.random() < 0.1) {
-const pos = getFreeCoinCell(timeCoin);
-coin = { col: pos.col, row: pos.row, timer: 0 };
-}
-}
-}
-if (timeCoinCooldown > 0) {
-timeCoinCooldown -= dt;
-} else if (elapsedTime >= 30.0 && !timeCoin) {
-timeCoinCheckTimer += dt;
-if (timeCoinCheckTimer >= 1.0) {
-timeCoinCheckTimer -= 1.0;
-if (Math.random() < 0.1) {
-const pos = getFreeCoinCell(coin);
-timeCoin = { col: pos.col, row: pos.row, timer: 0 };
-}
-}
-}
-if (coin) {
-coin.timer += dt;
-if (coin.timer >= 15.0) {
-coin = null;
-coinCooldown = 30.0;
-coinCheckTimer = 0;
-} else if (player.col === coin.col && player.row === coin.row) {
-coin = null;
-coinCooldown = 30.0;
-coinCheckTimer = 0;
-slowTimer = SLOW_DURATION;
-slowNoticeTimer = 5.0;
-coinSound.currentTime = 0;
-coinSound.play().catch(function() {});
-}
-}
-if (timeCoin) {
-timeCoin.timer += dt;
-if (timeCoin.timer >= 15.0) {
-timeCoin = null;
-timeCoinCooldown = 30.0;
-timeCoinCheckTimer = 0;
-} else if (player.col === timeCoin.col && player.row === timeCoin.row) {
-timeCoin = null;
-timeCoinCooldown = 30.0;
-timeCoinCheckTimer = 0;
-doubleTimeTimer = DOUBLE_TIME_DURATION;
-doubleTimeNoticeTimer = 5.0;
-coinSound.currentTime = 0;
-coinSound.play().catch(function() {});
-}
-}
+        // Hidastuskolikon ajastus (muutettu 30.0 -> 45.0)
+        if (coinCooldown > 0) {
+            coinCooldown -= dt;
+        } else if (elapsedTime >= 45.0 && !coin) {
+            coinCheckTimer += dt;
+            if (coinCheckTimer >= 1.0) {
+                coinCheckTimer -= 1.0;
+                if (Math.random() < 0.1) {
+                    const pos = getFreeCoinCell(timeCoin);
+                    coin = { col: pos.col, row: pos.row, timer: 0 };
+                }
+            }
+        }
+
+        // Tuplaaikakolikon ajastus (muutettu 30.0 -> 45.0)
+        if (timeCoinCooldown > 0) {
+            timeCoinCooldown -= dt;
+        } else if (elapsedTime >= 45.0 && !timeCoin) {
+            timeCoinCheckTimer += dt;
+            if (timeCoinCheckTimer >= 1.0) {
+                timeCoinCheckTimer -= 1.0;
+                if (Math.random() < 0.1) {
+                    const pos = getFreeCoinCell(coin);
+                    timeCoin = { col: pos.col, row: pos.row, timer: 0 };
+                }
+            }
+        }
+
+        // Hidastuskolikon katoaminen ja keräys (cooldown muutettu 30.0 -> 45.0)
+        if (coin) {
+            coin.timer += dt;
+            if (coin.timer >= 15.0) {
+                coin = null;
+                coinCooldown = 45.0;
+                coinCheckTimer = 0;
+            } else if (player.col === coin.col && player.row === coin.row) {
+                coin = null;
+                coinCooldown = 45.0;
+                coinCheckTimer = 0;
+                slowTimer = SLOW_DURATION;
+                slowNoticeTimer = 5.0;
+                coinSound.currentTime = 0;
+                coinSound.play().catch(function() {});
+            }
+        }
+
+        // Tuplaaikakolikon katoaminen ja keräys (cooldown muutettu 30.0 -> 45.0)
+        if (timeCoin) {
+            timeCoin.timer += dt;
+            if (timeCoin.timer >= 15.0) {
+                timeCoin = null;
+                timeCoinCooldown = 45.0;
+                timeCoinCheckTimer = 0;
+            } else if (player.col === timeCoin.col && player.row === timeCoin.row) {
+                timeCoin = null;
+                timeCoinCooldown = 45.0;
+                timeCoinCheckTimer = 0;
+                doubleTimeTimer = DOUBLE_TIME_DURATION;
+                doubleTimeNoticeTimer = 5.0;
+                coinSound.currentTime = 0;
+                coinSound.play().catch(function() {});
+            }
+        }
 if (slowNoticeTimer > 0) slowNoticeTimer -= dt;
 let speedMultiplier = 1.0;
 if (slowTimer > 0) {
@@ -727,12 +735,18 @@ speedMultiplier = 0.45 + 0.55 * recoveryProgress;
 }
 }
 const activeTime = Math.min(54, Math.max(0, elapsedTime - 6.0));
-const baseSpeed = 2.5 + activeTime * 0.075;
+const baseSpeed = 2.5 + activeTime * 0.090;
 const currentSpeed = baseSpeed * speedMultiplier;
 const spawnInterval = (1550 - activeTime * 13.8) / speedMultiplier;
 const maxWaveCount = 3;
 if (elapsedTime >= 6.0 && now - lastSpawnTime > spawnInterval) {
-spawnTrimmers(maxWaveCount);
+const minWaveCount = (elapsedTime >= 45.0) ? 2 : 1;
+const maxWaveCount = 3;
+if (elapsedTime >= 6.0 && now - lastSpawnTime > spawnInterval) {
+    spawnTrimmers(minWaveCount, maxWaveCount);
+    lastSpawnTime = now;
+}
+
 lastSpawnTime = now;
 }
 const playerTop = (player.row + 1) * CELL_H - (CELL_H * 1.5);

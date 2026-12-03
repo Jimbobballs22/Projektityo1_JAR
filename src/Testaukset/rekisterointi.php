@@ -1,4 +1,12 @@
 <?php
+session_start();
+
+// Jos käyttäjä on jo kirjautunut sisään -> ohjataan suoraan etusivulle
+if (isset($_SESSION["kirjautunut"]) && $_SESSION["kirjautunut"] === true) {
+    header("Location: Etusivu.php");
+    exit();
+}
+
 require "Yhteys.php";
 
 // Luo muuttujan mahdollisille virheviesteille, jotka halutaan näyttää lomakkeella

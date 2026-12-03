@@ -1,7 +1,7 @@
 <?php
 session_start();
 
-// Tarkistetaan, että käyttäjä on kirjautunut sisään
+// Tarkistaa, että käyttäjä on kirjautunut sisään
 if (!isset($_SESSION['user_id'])) {
     header("Location: kirjautuminen.php");
     exit();
@@ -63,6 +63,14 @@ if (!isset($_SESSION['user_id'])) {
                 Poista tili
             </a>
         </div>
+
+                <?php if (!empty($onAdmin)): ?>
+            <div class="col-md-12">
+                <a href="TilauksetAdmin.php" class="btn btn-warning fw-bold">
+                    Admin-paneeli
+                </a>
+            </div>
+        <?php endif; ?>
 
     </div>
 </section>
