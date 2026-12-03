@@ -9,7 +9,7 @@ if (!isset($_SESSION["user_id"])) {
 
 $user_id = (int)$_SESSION["user_id"];
 
-// Käsitellään asiakkaan tekemä tilauksen peruutus tai passiivisen tilauksen poisto
+// Käsittelee asiakkaan tekemän tilauksen peruutus tai passiivisen tilauksen poiston
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
     // Tilauksen peruminen
     if (isset($_POST["peruuta_id"])) {
@@ -33,7 +33,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     exit;
 }
 
-// Haetaan käyttäjän tilaukset, osoite, palvelun nimi sekä tilaajan nimi ja sähköposti
+// Hakee käyttäjän tilaukset, osoite, palvelun nimen sekä tilaajan nimen ja sähköpostin
 $sql = "SELECT t.Tilaus_ID, t.Tilaus_tilaaja, t.Tilaus_aika, t.Tilaus_desc, t.Tilaus_osoite, t.Tilaus_tila, 
                p.Palvelu_nimi, 
                u.User_etunimi, u.User_sukunimi, u.User_email

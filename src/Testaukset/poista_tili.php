@@ -12,7 +12,7 @@ $virhe = "";
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $salasana = $_POST['salasana'];
 
-    // Haetaan salasana oikeasta User-taulusta ja oikealla sarakkeennimellä
+    // Hakee salasanan oikeasta User-taulusta ja oikealla sarakkeennimellä
     $stmt = $pdo->prepare(
         "SELECT User_salasanahash FROM User WHERE User_ID = ?"
     );
@@ -21,13 +21,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($kayttaja && password_verify($salasana, $kayttaja['User_salasanahash'])) {
 
-        // Päivitetään tili inactive-tilaan (Tier_ID = 4) poistamisen sijaan
+        // Päivittää tili inactive-tilaan (Tier_ID = 4) poistamisen sijaan
         $stmt = $pdo->prepare(
             "UPDATE User SET User_tiering = 4 WHERE User_ID = ?"
         );
         $stmt->execute([$_SESSION['user_id']]);
 
-        // Kirjataan käyttäjä ulos
+        // Kirjaa käyttäjän ulos
         $_SESSION = [];
         session_destroy();
 

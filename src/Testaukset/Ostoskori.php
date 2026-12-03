@@ -2,7 +2,7 @@
 session_start();
 require_once "Yhteys.php";
 
-// TARKISTETAAN KIRJAUTUMINEN HETI ALUSSA
+// TARKISTAA KIRJAUTUMISEN HETI ALUSSA
 if (!isset($_SESSION["user_id"])) {
     // Jos kyseessä on AJAX-kutsu palvelusivulta, palautetaan JSON-tieto
     if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["ajax_toiminto"])) {
@@ -19,7 +19,7 @@ if (!isset($_SESSION["user_id"])) {
 $viesti = "";
 $virhe = "";
 
-// 1. AJAX-TOIMINNOT PALVELUSIVULTA
+// AJAX-TOIMINNOT PALVELUSIVULTA
 if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["ajax_toiminto"])) {
     header('Content-Type: application/json');
     $id = filter_input(INPUT_POST, "tuote_id", FILTER_VALIDATE_INT);
@@ -49,7 +49,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["ajax_toiminto"])) {
     exit;
 }
 
-// 2. POISTO OSTOSKORISIVULTA
+// POISTO OSTOSKORISIVULTA
 if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["poista_id"])) {
     $poista_id = filter_input(INPUT_POST, "poista_id", FILTER_VALIDATE_INT);
     if ($poista_id !== false && $poista_id !== null) {
@@ -59,7 +59,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["poista_id"])) {
     exit;
 }
 
-// 3. TILAUKSEN VAHVISTUS JA TALLENNUS
+// TILAUKSEN VAHVISTUS JA TALLENNUS
 if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["vahvista_tilaus"])) {
     $ostoskori = $_SESSION["ostoskori"] ?? [];
     $osoite = trim($_POST["tilaus_osoite"] ?? "");
@@ -69,7 +69,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["vahvista_tilaus"])) {
     } elseif ($osoite === "") {
         $virhe = "Kirjoita toimitusosoite ennen tilauksen vahvistamista.";
     } else {
-        // Käytetään oikeaa kirjautuneen käyttäjän ID:tä
+        // Käyttää oikeaa kirjautuneen käyttäjän ID:tä
         $user_id = (int)$_SESSION["user_id"]; 
         $omatKuvaukset = $_POST["oma_desc"] ?? [];
         $osoite = mb_substr($osoite, 0, 255);
@@ -113,7 +113,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["vahvista_tilaus"])) {
     }
 }
 
-// Haetaan korissa olevien palveluiden tiedot sivun näyttämistä varten
+// Hakee korissa olevien palveluiden tiedot sivun näyttämistä varten
 $ostoskori = $_SESSION["ostoskori"] ?? [];
 $korinTuotteet = [];
 

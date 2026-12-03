@@ -108,7 +108,7 @@ $ostoskori = $_SESSION["ostoskori"] ?? [];
         })
         .then(response => {
             if (response.status === 401) {
-                // Ohjataan kirjautumissivulle, jos käyttäjä ei ole kirjautunut
+                // Ohjaa kirjautumissivulle, jos käyttäjä ei ole kirjautunut
                 window.location.href = 'kirjautuminen.php';
                 throw new Error('Ei kirjautunut');
             }

@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Isäntä: db
--- Luontiaika: 03.12.2026 klo 07:36
+-- Luontiaika: 03.12.2026 klo 08:32
 -- Palvelimen versio: 8.0.46
 -- PHP-versio 8.3.26
 
@@ -69,8 +69,7 @@ INSERT INTO `Tilaus` (`Tilaus_ID`, `Tilaus_tilaaja`, `Tilaus_osoite`, `Tilaus_pa
 (28, 1, 'porkkanakuja 2', 3, '2026-11-26 10:16:08', 'kaikki pois', 'Hylätty'),
 (29, 1, 'porkkanakuja 2', 4, '2026-11-26 10:16:08', '5 kaatunutta puuta', 'Hylätty'),
 (30, 1, 'porkkanakuja 2', 5, '2026-11-26 10:16:08', '3', 'Hylätty'),
-(31, 1, 'porkkanakuja 2', 6, '2026-11-26 10:16:08', '5', 'Hylätty'),
-(38, 2, 'Käpäläkuja 1 2 3', 1, '2026-12-02 09:01:08', 'YABBABABA', 'Hylätty');
+(31, 1, 'porkkanakuja 2', 6, '2026-11-26 10:16:08', '5', 'Hylätty');
 
 -- --------------------------------------------------------
 
@@ -115,9 +114,9 @@ CREATE TABLE `User_Tier` (
 --
 
 INSERT INTO `User_Tier` (`Tier_ID`, `Tier_nimi`) VALUES
-(1, 'Admin'),
+(1, 'User'),
 (2, 'Worker'),
-(3, 'User'),
+(3, 'Admin'),
 (4, 'Inactive');
 
 --

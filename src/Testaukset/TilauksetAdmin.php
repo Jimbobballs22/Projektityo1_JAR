@@ -2,10 +2,26 @@
 session_start();
 require_once "Yhteys.php";
 
-// Käsitellään POST-pyynnöt (hyväksyntä, hylkäys, poisto ja muokkaus)
+// Tarkistaa, että käyttäjä on kirjautunut ja on Admin (User_tiering = 3)
+$onAdmin = false;
+if (isset($_SESSION['user_id'])) {
+    $tarkistus = $pdo->prepare("SELECT User_tiering FROM User WHERE User_ID = ?");
+    $tarkistus->execute([$_SESSION['user_id']]);
+    $rooli = $tarkistus->fetch(PDO::FETCH_ASSOC);
+    if ($rooli && (int)$rooli['User_tiering'] === 3) {
+        $onAdmin = true;
+    }
+}
+
+if (!$onAdmin) {
+    header("Location: Etusivu.php");
+    exit();
+}
+
+// Käsitelee POST-pyynnöt (hyväksyntä, hylkäys, poisto ja muokkaus)
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
     
-    // 1. Tilauksen hyväksyminen
+    // Tilauksen hyväksyminen
     if (isset($_POST["hyvaksy_id"])) {
         $tilaus_id = filter_input(INPUT_POST, "hyvaksy_id", FILTER_VALIDATE_INT);
         if ($tilaus_id) {
@@ -14,7 +30,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         }
     }
     
-    // 2. Tilauksen hylkääminen
+    // Tilauksen hylkääminen
     if (isset($_POST["hylkaa_id"])) {
         $tilaus_id = filter_input(INPUT_POST, "hylkaa_id", FILTER_VALIDATE_INT);
         if ($tilaus_id) {
@@ -23,7 +39,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         }
     }
 
-    // 3. Peruutetun tai hylätyn tilauksen poistaminen kokonaan
+    // Peruutetun tai hylätyn tilauksen poistaminen kokonaan
     if (isset($_POST["poista_id"])) {
         $tilaus_id = filter_input(INPUT_POST, "poista_id", FILTER_VALIDATE_INT);
         if ($tilaus_id) {
@@ -32,7 +48,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         }
     }
 
-    // 4. Tilauksen muokkaaminen
+    // Tilauksen muokkaaminen
     if (isset($_POST["tallenna_muokkaus"])) {
         $tilaus_id = filter_input(INPUT_POST, "muokkaa_id", FILTER_VALIDATE_INT);
         $palvelu_id = filter_input(INPUT_POST, "palvelu_id", FILTER_VALIDATE_INT);
@@ -50,14 +66,14 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     exit;
 }
 
-// Tarkistetaan, onko jokin tilaus muokkaustilassa (?muokkaa=ID)
+// Tarkistaa, onko jokin tilaus muokkaustilassa (?muokkaa=ID)
 $muokattava_id = filter_input(INPUT_GET, "muokkaa", FILTER_VALIDATE_INT);
 
-// Haetaan kaikki palvelut pudotusvalikkoa varten
+// Hakee kaikki palvelut pudotusvalikkoa varten
 $palvelutStmt = $pdo->query("SELECT Palvelu_ID, Palvelu_nimi FROM Palvelu ORDER BY Palvelu_nimi ASC");
 $palvelut = $palvelutStmt->fetchAll(PDO::FETCH_ASSOC);
 
-// Haetaan kaikkien käyttäjien tilaukset, osoitteet ja käyttäjätiedot
+// Hakee kaikkien käyttäjien tilaukset, osoitteet ja käyttäjätiedot
 $sql = "SELECT t.Tilaus_ID, t.Tilaus_tilaaja, t.Tilaus_palvelu, t.Tilaus_aika, t.Tilaus_desc, t.Tilaus_osoite, t.Tilaus_tila, 
                p.Palvelu_nimi, 
                u.User_etunimi, u.User_sukunimi, u.User_email
@@ -73,135 +89,132 @@ $kaikkiTilaukset = $stmt->fetchAll(PDO::FETCH_ASSOC);
 <html lang="fi">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin - Tilaukset</title>
-    <style>
-        body { font-family: Arial, sans-serif; padding: 30px; }
-        .palvelu-kortti { border: 1px solid #ccc; padding: 20px; border-radius: 10px; margin-bottom: 15px; max-width: 480px; }
-        .kortti-passiivinen { background-color: #f5f5f5; opacity: 0.85; border-color: #bbb; }
-        .btn { display: inline-block; padding: 9px 14px; border: none; border-radius: 6px; cursor: pointer; font-size: 14px; color: white; text-decoration: none; margin-right: 5px; margin-top: 5px; }
-        .btn-hyvaksy { background-color: #4CAF50; }
-        .btn-hyvaksy:hover { background-color: #45a049; }
-        .btn-muokkaa { background-color: #2196F3; }
-        .btn-muokkaa:hover { background-color: #0b7dda; }
-        .btn-hylkaa { background-color: #f44336; }
-        .btn-hylkaa:hover { background-color: #da190b; }
-        .btn-poista { background-color: #424242; }
-        .btn-poista:hover { background-color: #212121; }
-        .btn-peruuta { background-color: #777; }
-        .hyvaksytty-teksti { color: #4CAF50; font-weight: bold; }
-        .hylatty-teksti { color: #d32f2f; font-weight: bold; }
-        .peruutettu-teksti { color: #666; font-weight: bold; }
-        .toiminnot { margin-top: 15px; display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
-        .form-ryhma { margin-bottom: 12px; }
-        .form-ryhma label { display: block; font-weight: bold; margin-bottom: 4px; }
-        .form-ryhma input, .form-ryhma select, .form-ryhma textarea { width: 100%; padding: 8px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 5px; font-family: inherit; }
-    </style>
+    <link rel="stylesheet" href="Sivut.css">
 </head>
 <body>
 
-    <h1>Admin – Kaikki tilaukset</h1>
-    <p><a href="Palvelut.php">← Etusivulle / Palveluihin</a></p>
+    <?php include 'Header.php'; ?>
 
-    <?php if (empty($kaikkiTilaukset)): ?>
-        <p>Ei tilauksia järjestelmässä.</p>
-    <?php else: ?>
-        <?php foreach ($kaikkiTilaukset as $tilaus): ?>
-            <?php 
-                $id = (int)$tilaus["Tilaus_ID"];
-                $tila = $tilaus["Tilaus_tila"];
-                $onHyvaksytty = ($tila === "Hyväksytty");
-                $onHylatty = ($tila === "Hylätty");
-                $onPeruutettu = ($tila === "Peruutettu");
-                $onPassiivinen = ($onHylatty || $onPeruutettu);
-                $aika = date("d.m.Y H:i", strtotime($tilaus["Tilaus_aika"]));
-                $kokoNimi = $tilaus["User_etunimi"] . " " . $tilaus["User_sukunimi"];
-            ?>
-            <div class="palvelu-kortti <?= $onPassiivinen ? 'kortti-passiivinen' : '' ?>">
-                <?php if ($muokattava_id === $id): ?>
-                    <h2>Muokkaa tilausta #<?= $id ?></h2>
-                    <form action="TilauksetAdmin.php" method="POST">
-                        <input type="hidden" name="muokkaa_id" value="<?= $id ?>">
-                        
-                        <div class="form-ryhma">
-                            <label>Palvelu:</label>
-                            <select name="palvelu_id">
-                                <?php foreach ($palvelut as $palvelu): ?>
-                                    <option value="<?= (int)$palvelu["Palvelu_ID"] ?>" <?= ($palvelu["Palvelu_ID"] == $tilaus["Tilaus_palvelu"]) ? "selected" : "" ?>>
-                                        <?= htmlspecialchars($palvelu["Palvelu_nimi"]) ?>
-                                    </option>
-                                <?php endforeach; ?>
-                            </select>
-                        </div>
+    <main class="sivu-sisalto">
+        <h1>Admin – Kaikki tilaukset</h1>
+        <p><a href="Etusivu.php">← Etusivulle</a>
+        <a href="KayttajatAdmin.php">Siirry käyttäjien hallintaan →</a>
+        </p>
 
-                        <div class="form-ryhma">
-                            <label>Osoite:</label>
-                            <input type="text" name="osoite" value="<?= htmlspecialchars($tilaus["Tilaus_osoite"]) ?>" required>
-                        </div>
+        <?php if (empty($kaikkiTilaukset)): ?>
+            <p class="teksti-keskella">Ei tilauksia järjestelmässä.</p>
+        <?php else: ?>
+            <div class="palvelut-grid">
+                <?php foreach ($kaikkiTilaukset as $tilaus): ?>
+                    <?php 
+                        $id = (int)$tilaus["Tilaus_ID"];
+                        $tila = $tilaus["Tilaus_tila"];
+                        $onHyvaksytty = ($tila === "Hyväksytty");
+                        $onHylatty = ($tila === "Hylätty");
+                        $onPeruutettu = ($tila === "Peruutettu");
+                        $onPassiivinen = ($onHylatty || $onPeruutettu);
+                        $aika = date("d.m.Y H:i", strtotime($tilaus["Tilaus_aika"]));
+                        $kokoNimi = $tilaus["User_etunimi"] . " " . $tilaus["User_sukunimi"];
+                    ?>
+                    <div class="palvelu-kortti <?= $onPassiivinen ? 'kortti-passiivinen' : '' ?>">
+                        <?php if ($muokattava_id === $id): ?>
+                            <div>
+                                <h2>Muokkaa tilausta #<?= $id ?></h2>
+                                <form action="TilauksetAdmin.php" method="POST">
+                                    <input type="hidden" name="muokkaa_id" value="<?= $id ?>">
+                                    
+                                    <div class="kentta-ryhma">
+                                        <label>Palvelu:</label>
+                                        <select name="palvelu_id">
+                                            <?php foreach ($palvelut as $palvelu): ?>
+                                                <option value="<?= (int)$palvelu["Palvelu_ID"] ?>" <?= ($palvelu["Palvelu_ID"] == $tilaus["Tilaus_palvelu"]) ? "selected" : "" ?>>
+                                                    <?= htmlspecialchars($palvelu["Palvelu_nimi"]) ?>
+                                                </option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                    </div>
 
-                        <div class="form-ryhma">
-                            <label>Lisätiedot:</label>
-                            <textarea name="lisatiedot" rows="3"><?= htmlspecialchars($tilaus["Tilaus_desc"]) ?></textarea>
-                        </div>
+                                    <div class="kentta-ryhma">
+                                        <label>Osoite:</label>
+                                        <input type="text" name="osoite" value="<?= htmlspecialchars($tilaus["Tilaus_osoite"]) ?>" required>
+                                    </div>
 
-                        <div class="form-ryhma">
-                            <label>Tila:</label>
-                            <select name="tila">
-                                <option value="Vastaanotettu" <?= ($tila === "Vastaanotettu") ? "selected" : "" ?>>Vastaanotettu</option>
-                                <option value="Hyväksytty" <?= ($tila === "Hyväksytty") ? "selected" : "" ?>>Hyväksytty</option>
-                                <option value="Hylätty" <?= ($tila === "Hylätty") ? "selected" : "" ?>>Hylätty</option>
-                                <option value="Peruutettu" <?= ($tila === "Peruutettu") ? "selected" : "" ?>>Peruutettu</option>
-                            </select>
-                        </div>
+                                    <div class="kentta-ryhma">
+                                        <label>Lisätiedot:</label>
+                                        <textarea name="lisatiedot" rows="3"><?= htmlspecialchars($tilaus["Tilaus_desc"]) ?></textarea>
+                                    </div>
 
-                        <button type="submit" name="tallenna_muokkaus" class="btn btn-hyvaksy">Tallenna muutokset</button>
-                        <a href="TilauksetAdmin.php" class="btn btn-peruuta">Peruuta</a>
-                    </form>
+                                    <div class="kentta-ryhma">
+                                        <label>Tila:</label>
+                                        <select name="tila">
+                                            <option value="Vastaanotettu" <?= ($tila === "Vastaanotettu") ? "selected" : "" ?>>Vastaanotettu</option>
+                                            <option value="Hyväksytty" <?= ($tila === "Hyväksytty") ? "selected" : "" ?>>Hyväksytty</option>
+                                            <option value="Hylätty" <?= ($tila === "Hylätty") ? "selected" : "" ?>>Hylätty</option>
+                                            <option value="Peruutettu" <?= ($tila === "Peruutettu") ? "selected" : "" ?>>Peruutettu</option>
+                                        </select>
+                                    </div>
 
-                <?php else: ?>
-                    <h2><?= htmlspecialchars($tilaus["Palvelu_nimi"]) ?> (Tilaus #<?= $id ?>)</h2>
-                    <p><small>Tilattu: <?= $aika ?></small></p>
-                    <p><strong>Tilaajan User_ID:</strong> <?= (int)$tilaus["Tilaus_tilaaja"] ?></p>
-                    <p><strong>Tilaaja:</strong> <?= htmlspecialchars($kokoNimi) ?></p>
-                    <p><strong>Sähköposti:</strong> <?= htmlspecialchars($tilaus["User_email"]) ?></p>
-                    <p><strong>Osoite:</strong> <?= htmlspecialchars($tilaus["Tilaus_osoite"]) ?></p>
-                    <p><strong>Lisätiedot:</strong> <?= htmlspecialchars($tilaus["Tilaus_desc"]) ?></p>
-                    
-                    <?php if ($onHyvaksytty): ?>
-                        <p class="hyvaksytty-teksti">✓ Hyväksytty</p>
-                    <?php elseif ($onHylatty): ?>
-                        <p class="hylatty-teksti">✕ Hylätty</p>
-                    <?php elseif ($onPeruutettu): ?>
-                        <p class="peruutettu-teksti">⊘ Peruutettu (Asiakkaan toimesta)</p>
-                    <?php endif; ?>
+                                    <div class="toiminnot">
+                                        <button type="submit" name="tallenna_muokkaus" class="btn lisaa-btn">Tallenna muutokset</button>
+                                        <a href="TilauksetAdmin.php" class="btn btn-poista">Peruuta</a>
+                                    </div>
+                                </form>
+                            </div>
 
-                    <div class="toiminnot">
-                        <?php if (!$onHyvaksytty && !$onPassiivinen): ?>
-                            <form action="TilauksetAdmin.php" method="POST" style="margin:0;">
-                                <input type="hidden" name="hyvaksy_id" value="<?= $id ?>">
-                                <button type="submit" class="btn btn-hyvaksy">Hyväksy</button>
-                            </form>
-                        <?php endif; ?>
+                        <?php else: ?>
+                            <div>
+                                <h2><?= htmlspecialchars($tilaus["Palvelu_nimi"]) ?> (Tilaus #<?= $id ?>)</h2>
+                                <p><small>Tilattu: <?= $aika ?></small></p>
+                                <p><strong>Tilaajan User_ID:</strong> <?= (int)$tilaus["Tilaus_tilaaja"] ?></p>
+                                <p><strong>Tilaaja:</strong> <?= htmlspecialchars($kokoNimi) ?></p>
+                                <p><strong>Sähköposti:</strong> <?= htmlspecialchars($tilaus["User_email"]) ?></p>
+                                <p><strong>Osoite:</strong> <?= htmlspecialchars($tilaus["Tilaus_osoite"]) ?></p>
+                                <p><strong>Lisätiedot:</strong> <?= htmlspecialchars($tilaus["Tilaus_desc"]) ?></p>
+                                
+                                <?php if ($onHyvaksytty): ?>
+                                    <span class="tila-badge hyvaksytty">✓ Hyväksytty</span>
+                                <?php elseif ($onHylatty): ?>
+                                    <span class="tila-badge hylatty">✕ Hylätty</span>
+                                <?php elseif ($onPeruutettu): ?>
+                                    <span class="tila-badge peruutettu">⊘ Peruutettu (Asiakkaan toimesta)</span>
+                                <?php else: ?>
+                                    <span class="tila-badge vastaanotettu">● Vastaanotettu</span>
+                                <?php endif; ?>
+                            </div>
 
-                        <a href="TilauksetAdmin.php?muokkaa=<?= $id ?>" class="btn btn-muokkaa">Muokkaa</a>
+                            <div class="toiminnot">
+                                <?php if (!$onHyvaksytty && !$onPassiivinen): ?>
+                                    <form action="TilauksetAdmin.php" method="POST">
+                                        <input type="hidden" name="hyvaksy_id" value="<?= $id ?>">
+                                        <button type="submit" class="btn lisaa-btn">Hyväksy</button>
+                                    </form>
+                                <?php endif; ?>
 
-                        <?php if (!$onPassiivinen): ?>
-                            <form action="TilauksetAdmin.php" method="POST" style="margin:0;" onsubmit="return confirm('Haluatko varmasti hylätä tilauksen #<?= $id ?>?');">
-                                <input type="hidden" name="hylkaa_id" value="<?= $id ?>">
-                                <button type="submit" class="btn btn-hylkaa">Hylkää tilaus</button>
-                            </form>
-                        <?php endif; ?>
+                                <?php if (!$onPassiivinen): ?>
+                                    <form action="TilauksetAdmin.php" method="POST" onsubmit="return confirm('Haluatko varmasti hylätä tilauksen #<?= $id ?>?');">
+                                        <input type="hidden" name="hylkaa_id" value="<?= $id ?>">
+                                        <button type="submit" class="btn btn-peruuta">Hylkää tilaus</button>
+                                    </form>
+                                <?php endif; ?>
 
-                        <?php if ($onPassiivinen): ?>
-                            <form action="TilauksetAdmin.php" method="POST" style="margin:0;" onsubmit="return confirm('Haluatko varmasti poistaa tilauksen #<?= $id ?> pysyvästi?');">
-                                <input type="hidden" name="poista_id" value="<?= $id ?>">
-                                <button type="submit" class="btn btn-poista">Poista tilaus</button>
-                            </form>
+                                <?php if ($onPassiivinen): ?>
+                                    <form action="TilauksetAdmin.php" method="POST" onsubmit="return confirm('Haluatko varmasti poistaa tilauksen #<?= $id ?> pysyvästi?');">
+                                        <input type="hidden" name="poista_id" value="<?= $id ?>">
+                                        <button type="submit" class="btn btn-poista">Poista tilaus</button>
+                                    </form>
+                                <?php endif; ?>
+
+                                <a href="TilauksetAdmin.php?muokkaa=<?= $id ?>" class="btn btn-muokkaa">Muokkaa</a>
+                            </div>
                         <?php endif; ?>
                     </div>
-                <?php endif; ?>
+                <?php endforeach; ?>
             </div>
-        <?php endforeach; ?>
-    <?php endif; ?>
+        <?php endif; ?>
+    </main>
 
 </body>
 </html>
+
