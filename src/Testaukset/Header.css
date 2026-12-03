@@ -1,0 +1,102 @@
+html {
+  scrollbar-gutter: stable;
+}
+
+body {
+  padding-top: 0 !important;
+  margin-top: 0 !important;
+}
+
+.sivun-header {
+  box-sizing: border-box;
+  position: sticky;
+  top: 0;
+  left: 0;
+  width: 100%;
+  z-index: 1050;
+  background-color: hsl(113, 80%, 85%);
+  border-bottom: 2px solid #96d178;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  padding: 8px 2rem;
+}
+
+/* 3 sarakkeen ruudukko lukitsee logon täsmälleen ruudun keskelle */
+.sivun-header .navigaatio {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8rem; /* Tasainen väli logon molemmille puolille */
+  width: 100%;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.sivun-header .nav-ryhma {
+  display: flex;
+  align-items: center;
+  gap: 2.5rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.sivun-header .nav-vasen {
+  justify-content: flex-end;
+}
+
+.sivun-header .nav-oikea {
+  justify-content: flex-start;
+}
+
+.sivun-header .header-logo-linkki {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.sivun-header .header-kuva {
+  max-height: 65px;
+  width: auto;
+  display: block;
+  transition: transform 0.2s ease;
+}
+
+.sivun-header .header-kuva:hover {
+  transform: scale(1.05);
+}
+
+.sivun-header .nav-link {
+  display: block;
+  padding: 0.5rem 1rem;
+  color: #1f4e25 !important;
+  font-size: 1.25rem;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 0.2s ease, transform 0.2s ease;
+}
+
+.sivun-header .nav-link:hover {
+  color: #198754 !important;
+  transform: translateY(-2px);
+}
+
+/* Mobiilinäkymän sovitus */
+@media screen and (max-width: 900px) {
+  .sivun-header .navigaatio {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  .sivun-header .nav-ryhma {
+    gap: 1rem;
+    justify-content: center;
+  }
+
+  .sivun-header .header-logo-linkki {
+    order: -1;
+    width: 100%;
+  }
+}
