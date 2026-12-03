@@ -6,15 +6,13 @@ require_once "Yhteys.php";
 $stmt = $pdo->query("SELECT Palvelu_ID, Palvelu_nimi, Palvelu_desc FROM Palvelu");
 $palvelut = $stmt->fetchAll(PDO::FETCH_ASSOC);
 ?>
-<!DOCTYPE html>
+
 <html lang="fi">
   <head>
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width, initial-scale=1">
       <link rel="stylesheet" href="website.scss">
       
-      <link href="https://jsdelivr.net" rel="stylesheet">
-      <script src="https://jsdelivr.net"></script>
   </head>
   <body>
       <?php include 'Header.php'; ?>

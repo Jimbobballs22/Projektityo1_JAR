@@ -54,57 +54,59 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 <!DOCTYPE html>
 <html lang="fi">
-<head>
-    <meta charset="UTF-8">
-    <title>Vaihda salasana</title>
-    <link href="https://jsdelivr.net" rel="stylesheet">
-</head>
+    <head>
+        <meta charset="UTF-8">
+        <title>Vaihda salasana</title>
+        <link rel="stylesheet" href="Sivut.css">
+    </head>
 
-<body class="container py-5">
+    <?php include "header.php"; ?>
 
-<h2>Vaihda salasana</h2>
+    <body class="container ">
 
-<?php if ($virhe): ?>
-    <div class="alert alert-danger">
-        <?= htmlspecialchars($virhe) ?>
-    </div>
-<?php endif; ?>
+        
 
-<?php if ($onnistui): ?>
-    <div class="alert alert-success">
-        <?= htmlspecialchars($onnistui) ?>
-    </div>
-<?php endif; ?>
+        <?php if ($virhe): ?>
+            <div class="alert alert-danger">
+                <?= htmlspecialchars($virhe) ?>
+            </div>
+        <?php endif; ?>
+        
+        <?php if ($onnistui): ?>
+            <div class="alert alert-success">
+                <?= htmlspecialchars($onnistui) ?>
+            </div>
+        <?php endif; ?>
+        
+        <form method="POST">
+            <div class="mb-3">
+                <h2>Vaihda salasana</h2>
+            </div>
+        
+            <div class="mb-3">
+                <label class="form-label">Vanha salasana</label>
+                <input type="password" name="vanha_salasana" class="form-control" required>
+            </div>
+        
+            <div class="mb-3">
+                <label class="form-label">Uusi salasana</label>
+                <input type="password" name="uusi_salasana" class="form-control" required>
+            </div>
+        
+            <div class="mb-3">
+                <label class="form-label">Vahvista uusi salasana</label>
+                <input type="password" name="vahvista_salasana" class="form-control" required>
+            </div>
+        
+            <button type="submit" class="btn btn-success mb-3" style="background-color: rgb(84, 255, 127); color: black;">
+                Vaihda salasana
+            </button>
+        
+        </form>
+        <br>
+        <a href="Profiili.php" class="btn btn-secondary mb-3" style="color: black;">
+            Takaisin profiiliin
+        </a>
 
-<form method="POST">
-
-    <div class="mb-3">
-        <label class="form-label">Vanha salasana</label>
-        <input type="password" name="vanha_salasana"
-               class="form-control" required>
-    </div>
-
-    <div class="mb-3">
-        <label class="form-label">Uusi salasana</label>
-        <input type="password" name="uusi_salasana"
-               class="form-control" required>
-    </div>
-
-    <div class="mb-3">
-        <label class="form-label">Vahvista uusi salasana</label>
-        <input type="password" name="vahvista_salasana"
-               class="form-control" required>
-    </div>
-
-    <button type="submit" class="btn btn-primary">
-        Vaihda salasana
-    </button>
-
-</form>
-
-<a href="Profiili.php" class="btn btn-secondary mt-3">
-    Takaisin profiiliin
-</a>
-
-</body>
+    </body>
 </html>

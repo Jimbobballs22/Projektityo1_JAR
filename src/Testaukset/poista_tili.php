@@ -45,17 +45,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <head>
     <meta charset="UTF-8">
     <title>Poista tili</title>
-    <link href="https://jsdelivr.net" rel="stylesheet">
+    <link rel="stylesheet" href="Sivut.css">
 </head>
+
+<?php include "header.php"; ?>
 
 <body class="container py-5">
 
-<h2 class="text-danger">Poista tili</h2>
+<h2 class="text-danger mb-3">Poista tili</h2>
 
-<div class="alert alert-warning">
+<div class="alert alert-warning mb-3" style="important; font-weight: bold; color: red;">
     <strong>Varoitus!</strong>
     Tilin poistaminen poistaa tilisi käytöstä. 
-    Et voi enää kirjautua sisään tämän jälkeen.
+    Et voi enää kirjautua sisään tälle tilille tämän jälkeen.
 </div>
 
 <?php if ($virhe): ?>
@@ -76,11 +78,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     </div>
 
     <button type="submit" class="btn btn-danger"
-            onclick="return confirm('Oletko aivan varma, että haluat poistaa tilisi käytöstä?');">
+            onclick="return confirm('Oletko aivan varma, että haluat poistaa tilisi käytöstä?');" 
+            style="background-color: rgb(221, 16, 16); color: white; margin-left: 40px;">
         Poista tili
     </button>
 
-    <a href="profiilisivu.php" class="btn btn-secondary">
+    <a href="profiilisivu.php" class="btn btn-secondary mb-3" style=" color: black;">
         Peruuta
     </a>
 
